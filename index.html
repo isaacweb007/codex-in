@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="한글로 검색하고 바로 복사하는 나만의 Codex 명령어와 스킬 라이브러리">
+  <title>Codex Kit · 명령어 라이브러리</title>
+  <link rel="icon" href="assets/kit.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script>const kitKey = location.protocol === 'file:' ? 'ck.' : 'codex-in.ck.'; try { if(localStorage.getItem(kitKey+'theme') === 'dark') document.documentElement.dataset.theme='dark' } catch {}</script>
+  <script defer src="assets/icons.js"></script>
+  <script defer src="data/slash.js"></script>
+  <script defer src="data/cli.js"></script>
+  <script defer src="data/skills.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#search">검색으로 이동</a>
+  <button id="scrim" class="scrim" data-action="nav-close" aria-label="메뉴 닫기" tabindex="-1"></button>
+  <aside id="sidebar" aria-label="라이브러리 메뉴">
+    <div class="sidebar-top">
+      <button class="brand" data-nav="all" aria-label="Codex Kit 홈"><img src="assets/kit.svg" width="35" height="35" alt="">Codex Kit</button>
+      <button class="icon-btn mobile-close" data-action="nav-close" data-icon="x" aria-label="메뉴 닫기"></button>
+    </div>
+    <nav id="navigation" aria-label="목록 및 카테고리"></nav>
+    <div class="sidebar-bottom">
+      <button class="nav-link" id="skill-status" data-action="sync">
+        <span data-icon="puzzle"></span>
+        <span><span id="skill-count"></span><small id="skill-updated"></small></span>
+        <span class="nav-end" id="skill-refresh"></span>
+        <span class="sr" id="skill-action"></span>
+      </button>
+      <button class="nav-link" data-action="guide"><span data-icon="book-open"></span>사용 가이드</button>
+      <a class="nav-link" href="https://learn.chatgpt.com/docs/developer-commands?surface=cli" target="_blank" rel="noopener noreferrer">
+        <span data-icon="external-link"></span>Codex 공식 문서<span class="nav-end" data-icon="arrow-up-right"></span>
+      </a>
+    </div>
+  </aside>
+  <div id="workspace">
+    <header class="topbar">
+      <div class="crumbs">
+        <button class="icon-btn" id="menu" data-action="menu" aria-expanded="true" aria-controls="sidebar" aria-label="사이드바 전환" title="사이드바 전환"><span class="desktop-menu" data-icon="panel-left"></span><span class="mobile-menu" data-icon="menu"></span></button>
+        <span class="divider"></span>
+        <button class="root-link" data-nav="all">라이브러리</button><span class="crumb-next" data-icon="chevron-right"></span>
+        <strong id="where">전체 보기</strong>
+        <button class="compact-brand" data-nav="all">Codex Kit</button>
+      </div>
+      <div class="actions">
+        <button class="icon-btn" id="theme" data-action="theme" aria-label="다크 모드"></button>
+        <button class="btn primary" data-action="add"><span data-icon="plus"></span><span><span class="full-label">명령어 </span>추가</span></button>
+      </div>
+    </header>
+    <main>
+      <section id="hero" class="hero" aria-labelledby="page-title">
+        <div class="dots"></div>
+        <div class="art" aria-hidden="true">
+          <svg class="accents" viewBox="0 0 420 190" fill="none">
+            <path fill="currentColor" d="M33 107q1.8 13 13 14-11.2 1-13 14-1.8-13-13-14 11.2-1 13-14ZM314 15q1 9 9 10-8 1-9 10-1-9-9-10 8-1 9-10Z"/>
+            <path fill="white" d="M384 40q1.4 13 13 15-11.6 2-13 15-1.4-13-13-15 11.6-2 13-15ZM122 136q1 10 10 11-9 1-10 11-1-10-10-11 9-1 10-11Z"/>
+            <path stroke="currentColor" stroke-width="2.3" stroke-linecap="round" d="M48 39v9m-4.5-4.5h9M362 155v8m-4-4h8M12 70h.1m401 50h.1"/>
+          </svg>
+          <img src="assets/keys.png" width="1320" height="620" alt="">
+        </div>
+        <div class="hero-content">
+          <h1 id="page-title">Codex 명령어 라이브러리</h1>
+          <div class="search-box" role="search">
+            <label for="search"><span data-icon="search"></span><span class="sr">명령어, 스킬, 키워드 검색</span></label>
+            <input type="search" id="search" name="q" autocomplete="off" spellcheck="false" placeholder="명령어, 스킬, 키워드로 검색하세요" aria-label="명령어, 스킬, 키워드 검색" aria-keyshortcuts="Meta+k Control+k /">
+            <kbd id="shortcut"><span data-icon="command"></span>K</kbd>
+            <button id="clear" class="icon-btn" data-action="clear" aria-label="검색어 지우기" data-icon="x" hidden></button>
+          </div>
+        </div>
+      </section>
+      <section id="featured" aria-labelledby="featured-title">
+        <div class="section-line">
+          <h2 id="featured-title"><span data-icon="sparkles"></span>추천 명령어</h2>
+          <div class="carousel-buttons">
+            <div class="steps" id="steps"></div>
+            <button class="icon-btn bordered" data-action="previous" data-icon="chevron-left" aria-label="이전 추천"></button>
+            <button class="icon-btn bordered" data-action="next" data-icon="chevron-right" aria-label="다음 추천"></button>
+          </div>
+        </div>
+        <div class="featured-items" id="picks" aria-live="polite"></div>
+      </section>
+      <section id="library" aria-label="명령어와 스킬 목록">
+        <div class="list-controls">
+          <div id="tabs" role="group" aria-label="유형 선택"></div>
+          <div class="tools">
+            <button id="filter" class="icon-btn" data-action="filter" aria-haspopup="dialog" aria-label="실행 환경 필터" title="실행 환경 필터" data-icon="sliders-horizontal"></button>
+            <div class="sort-box">
+              <button id="sort" data-action="sort" aria-expanded="false" aria-controls="sort-menu"></button>
+              <div class="popover" id="sort-menu" hidden></div>
+            </div>
+            <span class="divider"></span>
+            <div id="views" role="group" aria-label="목록 표시 방식">
+              <button class="icon-btn" data-view="list" data-icon="list" aria-label="목록 보기" title="목록 보기"></button>
+              <button class="icon-btn" data-view="grid" data-icon="layout-grid" aria-label="카드 보기" title="카드 보기"></button>
+            </div>
+          </div>
+        </div>
+        <div id="active-filters"></div>
+        <div id="announcement" class="sr" role="status"></div>
+        <div id="results"></div>
+        <div id="pagination"></div>
+      </section>
+    </main>
+  </div>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <noscript>이 라이브러리는 검색을 위해 브라우저의 JavaScript가 필요합니다.</noscript>
+</body>
+</html>
