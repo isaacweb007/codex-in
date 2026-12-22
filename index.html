@@ -7,13 +7,13 @@
   <meta name="description" content="한글로 검색하고 바로 복사하는 나만의 Codex 명령어와 스킬 라이브러리">
   <title>Codex Kit · 명령어 라이브러리</title>
   <link rel="icon" href="assets/kit.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=installs-1">
+  <link rel="stylesheet" href="style.css?v=new-1">
   <script>const kitKey = location.protocol === 'file:' ? 'ck.' : 'codex-in.ck.'; try { if(localStorage.getItem(kitKey+'theme') === 'dark') document.documentElement.dataset.theme='dark' } catch {}</script>
   <script defer src="assets/icons.js"></script>
   <script defer src="data/slash.js"></script>
   <script defer src="data/cli.js"></script>
   <script defer src="data/skills.js?v=installs-1"></script>
-  <script defer src="app.js?v=installs-1"></script>
+  <script defer src="app.js?v=new-1"></script>
 </head>
 <body>
   <a class="skip" href="#search">검색으로 이동</a>
@@ -74,7 +74,12 @@
       </section>
       <section id="recent-installs" aria-labelledby="installs-title" hidden>
         <div class="section-line">
-          <h2 id="installs-title"><span data-icon="clock-3"></span>최근 설치한 스킬</h2>
+          <div class="install-heading">
+            <h2 id="installs-title"><span data-icon="clock-3"></span>최근 설치한 스킬</h2>
+            <button id="new-installs" data-action="new-installs" aria-controls="results" title="최근 7일간 설치한 스킬만 최신순으로 보기">
+              <span id="new-total"></span><span data-icon="chevron-right"></span>
+            </button>
+          </div>
           <button id="all-installs" data-action="all-installs" aria-label="최신 설치순으로 스킬 전체 보기">전체 보기<span data-icon="arrow-right"></span></button>
         </div>
         <div id="install-cards"></div>

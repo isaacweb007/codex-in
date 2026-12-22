@@ -487,6 +487,22 @@ dialog[open]:has(.toast-copy) { animation:none }
 #recent-installs { margin-top:26px }
 #recent-installs .section-line { margin-bottom:12px }
 #recent-installs h2 .icon { fill:none }
+.install-heading { display:flex; align-items:center; gap:10px }
+#new-installs,#clear-new { background:#dcf5ea; color:#087557; border:1px solid #bcebd8 }
+[data-theme="dark"] :is(#new-installs,#clear-new) { background:#154139; color:#6be6bd; border-color:#226454 }
+#new-installs { display:inline-flex; align-items:center; gap:3px; border-radius:20px; padding:0 7px 0 11px; min-height:28px; font-size:13px; font-weight:710; letter-spacing:0; white-space:nowrap; font-variant-numeric:tabular-nums }
+#new-installs .icon { width:14px; height:14px; stroke-width:2.5 }
+#new-installs:hover,#clear-new:hover { border-color:currentColor }
+#clear-new { min-height:32px; font-weight:620 }
+@media(max-width:460px) {
+  .install-heading { gap:6px }
+  #new-installs { gap:1px; font-size:12px; padding:0 5px 0 8px; min-height:30px }
+}
+@media(max-width:359px) {
+  #recent-installs .section-line { flex-wrap:wrap; gap:3px }
+  #recent-installs h2 { font-size:16px; gap:4px }
+  #recent-installs h2 .icon { width:17px; height:17px }
+}
 #all-installs { display:inline-flex; align-items:center; gap:5px; min-height:34px; font-size:14px; font-weight:590; color:var(--accent); border-radius:7px }
 #all-installs:hover { text-decoration:underline; text-underline-offset:3px }
 #all-installs .icon { width:16px; height:16px }
