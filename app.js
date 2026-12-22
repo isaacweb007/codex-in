@@ -103,7 +103,7 @@ const baseCommands = [
   ...window.cliCommands.map(item => prepare(item,'cli'))
 ];
 // An exported HTML copy embeds this assignment and has no external inventory URL.
-const inventoryURL = $('script[src$="data/skills.js"]')?.src;
+const inventoryURL = $('script[src^="data/skills.js"]')?.src.split('?')[0];
 let inventory, defaults, duplicateLabels, picks, recentInstalls;
 function localDay() {
   const now=new Date();
@@ -782,6 +782,11 @@ function updateDay() {
 setInterval(updateDay,60000);
 document.addEventListener('visibilitychange',updateDay);
 if(inventoryURL) {
+  // Revalidate the initial list as well, since Pages can cache it for ten minutes.
+  if(location.protocol==='https:') {
+    lastCheck=0;
+    refreshInventory();
+  }
   setInterval(()=>refreshInventory(),60000);
   document.addEventListener('visibilitychange',()=>refreshInventory());
   window.addEventListener('focus',()=>refreshInventory());
