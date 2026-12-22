@@ -482,3 +482,48 @@ dialog[open]:has(.toast-copy) { animation:none }
 @media(max-width:680px) {
   .result-row>.example-btn { grid-column:2/5; grid-row:3; justify-self:start; margin:5px 0 2px; height:32px; padding:0 13px }
 }
+
+/* Newly installed skills. Dates and badges also stay with the full catalog. */
+#recent-installs { margin-top:26px }
+#recent-installs .section-line { margin-bottom:12px }
+#recent-installs h2 .icon { fill:none }
+#all-installs { display:inline-flex; align-items:center; gap:5px; min-height:34px; font-size:14px; font-weight:590; color:var(--accent); border-radius:7px }
+#all-installs:hover { text-decoration:underline; text-underline-offset:3px }
+#all-installs .icon { width:16px; height:16px }
+#install-cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border:1px solid var(--line); border-radius:15px; background:var(--soft) }
+.install-card { min-width:0; position:relative; cursor:pointer; display:flex; flex-direction:column; align-items:start; gap:9px; padding:17px 19px; border-radius:14px }
+.install-card:hover { background:var(--hover-icon) }
+.install-card:not(:first-child)::before { content:""; position:absolute; left:0; top:17px; bottom:17px; width:1px; background:var(--line) }
+.install-name { width:100%; overflow-wrap:anywhere }
+.install-name p { font-size:14px; margin-top:3px; line-height:1.45; color:var(--body) }
+.install-name .command { font-size:16px; font-weight:720 }
+.install-card .example-btn { margin-top:auto }
+.install-stamp { display:flex; flex-wrap:wrap; gap:4px 7px; align-items:center; font-size:12px; font-weight:480; color:var(--muted); line-height:1.5; letter-spacing:-.01em; font-variant-numeric:tabular-nums }
+.install-stamp time { white-space:nowrap }
+.new-badge { display:inline-flex; align-items:center; font:780 10.5px/18px Pretendard,sans-serif; letter-spacing:.025em; border-radius:5px; padding-inline:6px; background:#dcf5ea; color:#087557 }
+[data-theme="dark"] .new-badge { background:#154139; color:#6be6bd }
+.name-cell small { overflow-wrap:anywhere }
+.name-cell .install-stamp { margin-top:5px }
+.dialog-body .install-stamp { margin-bottom:10px; font-size:13px }
+@media(max-width:1240px) {
+  .install-card { padding:15px 14px }
+  .install-name .command { font-size:15px }
+}
+@media(max-width:1120px) {
+  #install-cards { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .install-card { display:grid; grid-template-columns:minmax(0,1fr) max-content; align-items:center; gap:5px 8px; padding:14px 17px }
+  .install-card .example-btn { grid-column:2; grid-row:1/3; margin:0 }
+  .install-card:nth-child(odd)::before { content:none }
+  .install-card:nth-child(n+3)::after { content:""; position:absolute; left:16px; right:16px; top:0; height:1px; background:var(--line) }
+}
+@media(max-width:680px) {
+  #recent-installs { margin-top:18px }
+  #recent-installs .section-line { margin-bottom:8px }
+  #install-cards { grid-template-columns:minmax(0,1fr) }
+  #all-installs { font-size:13px; gap:4px }
+  .install-card { padding:12px 14px; gap:4px 9px }
+  .install-card:not(:first-child)::before { display:none }
+  .install-card:not(:first-child)::after { content:""; position:absolute; left:14px; right:14px; top:0; height:1px; background:var(--line) }
+  .install-name p { font-size:13px; margin:1px 0 0 }
+  .install-card .example-btn { height:34px }
+}

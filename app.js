@@ -26,7 +26,7 @@ const collections = {
 const types = { all:'전체', slash:'슬래시 명령어', cli:'CLI 명령어', skill:'스킬', custom:'내 명령어' };
 const badges = { slash:['슬래시','slash'], cli:['CLI','terminal'], skill:['스킬','puzzle'], custom:['내 명령어','folder-closed'] };
 const surfaces = { both:'Codex 앱 · CLI', app:'Codex 앱', cli:'Codex CLI', terminal:'터미널', custom:'내 명령어' };
-const orders = { best:'추천순', frequent:'자주 복사한 순', az:'이름순', title:'한글 제목순' };
+const orders = { best:'추천순', latest:'최신 설치순', frequent:'자주 복사한 순', az:'이름순', title:'한글 제목순' };
 const docs = {
   cli:'https://learn.chatgpt.com/docs/developer-commands?surface=cli',
   app:'https://learn.chatgpt.com/docs/reference/slash-commands',
@@ -104,7 +104,31 @@ const baseCommands = [
 ];
 // An exported HTML copy embeds this assignment and has no external inventory URL.
 const inventoryURL = $('script[src$="data/skills.js"]')?.src;
-let inventory, defaults, duplicateLabels, picks;
+let inventory, defaults, duplicateLabels, picks, recentInstalls;
+function localDay() {
+  const now=new Date();
+  return Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+}
+let today=localDay();
+function installationDay(item) {
+  if(item.type!=='skill' || typeof item.installedOn!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(item.installedOn)) return 0;
+  return Date.parse(item.installedOn+'T00:00:00Z') || 0;
+}
+function latestFirst(a,b) {
+  return installationDay(b)-installationDay(a) || (b.installOrder||0)-(a.installOrder||0);
+}
+function isNew(item) {
+  const day=installationDay(item);
+  return day && day<=today && today-day<7*86400000;
+}
+function installStamp(item) {
+  if(!installationDay(item)) return '';
+  const label=item.dateSource==='estimated'?'설치 추정':item.dateSource==='detected'?'설치 감지':'설치';
+  const tip=item.dateSource==='estimated'?'폴더 또는 연결이 만들어진 날짜로 추정했습니다.':
+    item.dateSource==='detected'?'동기화에서 처음 확인한 날짜입니다.':'설치 기록에서 확인한 날짜입니다.';
+  return `<span class="install-stamp">${isNew(item)?'<span class="new-badge" title="설치일을 포함한 최근 7일">NEW</span>':''}<time datetime="${esc(item.installedOn)}" title="${tip}">${esc(item.installedOn.replaceAll('-','.'))} ${label}</time></span>`;
+}
+
 function validInventory(data) {
   return typeof data?.revision==='string' && Number.isFinite(Date.parse(data.updatedAt)) &&
     [data.localSkills,data.pluginSkills].every(list=>Array.isArray(list) &&
@@ -118,6 +142,7 @@ function loadInventory(data) {
     ...item, title:item.title || item.name, description:item.description || 'Codex에 설치된 스킬입니다.',
     group:Object.hasOwn(groups,item.group) ? item.group : 'tools'
   },'skill'));
+  recentInstalls=items.filter(installationDay).sort(latestFirst).slice(0,4);
   inventory=data;
   defaults=[...baseCommands,...items].sort((a,b) => (priority.get(a.name) ?? 1000) - (priority.get(b.name) ?? 1000));
   duplicateLabels=new Set();
@@ -210,6 +235,7 @@ function getResults() {
   const filtered = rated.filter(row => selected.type==='all' || row.item.type===selected.type);
   const compare = new Intl.Collator('ko', {numeric:true,sensitivity:'base'}).compare;
   filtered.sort(({item:a,score:x},{item:b,score:y}) => {
+    if(selected.order==='latest') return latestFirst(a,b) || x-y;
     if(selected.order==='frequent') return (usage.get(b.id)?.count||0)-(usage.get(a.id)?.count||0) || x-y;
     if(selected.order==='az') return compare(a.label,b.label);
     if(selected.order==='title') return compare(a.title,b.title);
@@ -249,6 +275,19 @@ function exampleButton(item) {
 function codeButton(item) {
   return `<button class="command" data-action="detail" title="${esc(item.name)} · 자세히 보기"><bdi>${esc(item.label)}</bdi></button>`;
 }
+function renderInstalls() {
+  const section=$('#recent-installs');
+  if(!section) return;
+  section.hidden=!recentInstalls.length || selected.nav!=='all' || !!search.value.trim() ||
+    !['all','skill'].includes(selected.type) || selected.surface!=='all' || selected.order!=='best';
+  if(section.hidden) return;
+  $('#install-cards').innerHTML=recentInstalls.map(item=>`
+    <article class="install-card clickable" data-id="${esc(item.id)}">
+      ${installStamp(item)}
+      <div class="install-name">${codeButton(item)}<p>${esc(item.title)}</p></div>
+      ${exampleButton(item)}
+    </article>`).join('');
+}
 function renderPicks() {
   $('#featured').hidden = selected.nav!=='all' || !!search.value.trim() || selected.type!=='all' || selected.surface!=='all';
   if ($('#featured').hidden) return;
@@ -274,7 +313,7 @@ function resultHTML(item) {
   const additional = selected.order==='frequent' || selected.nav==='recent'
     ? `<span class="times">${usage.get(item.id)?.count || 0}회 복사</span>` : '';
   const description=`<span class="description">${esc(item.description)}</span>`;
-  const name=`<div class="name-cell">${codeButton(item)}${sub?`<small>${esc(sub)}</small>`:''}</div>`;
+  const name=`<div class="name-cell">${codeButton(item)}${sub?`<small>${esc(sub)}</small>`:''}${installStamp(item)}</div>`;
   const group=`<span class="group">${groups[item.group][0]}</span>`;
   if(selected.view==='grid') return `<article class="result-card clickable" data-id="${esc(item.id)}">
     <div class="card-top">${badge(item)}${starButton(item)}${copyButton(item)}</div>
@@ -304,6 +343,7 @@ function renderResults() {
     `<button data-type="${key}" aria-pressed="${selected.type===key}">${label}${selected.type===key?`<span>${counts[key]}</span>`:''}</button>`
   ).join('');
   const choices = {...orders, best:selected.nav==='recent'?'최근순':search.value.trim()?'관련도순':selected.nav==='mine'?'등록순':'추천순'};
+  if(!['all','skill'].includes(selected.type) || selected.nav==='mine' || selected.surface==='terminal') delete choices.latest;
   $('#sort').innerHTML=esc(choices[selected.order])+icon('chevron-down');
   $('#sort-menu').innerHTML=Object.entries(choices).map(([order,label])=>
     `<button data-order="${order}" aria-pressed="${selected.order===order}">${label}${order===selected.order?icon('check'):''}</button>`).join('');
@@ -329,8 +369,8 @@ function renderResults() {
     ${pageButton(selected.page+1,icon('chevron-right'),'다음 페이지')}
     ${pageButton(selected.page===pages?0:pages,icon('chevrons-right'),'마지막 페이지')}</div>`;
 }
-function redraw() { renderNav(); renderPicks(); renderResults(); }
-function resetPage() { selected.page=1; renderPicks(); renderResults(); }
+function redraw() { renderNav(); renderInstalls(); renderPicks(); renderResults(); }
+function resetPage() { selected.page=1; renderInstalls(); renderPicks(); renderResults(); }
 
 const syncStatus=$('#skill-status');
 const skillCount=()=>defaults.length-baseCommands.length;
@@ -417,6 +457,7 @@ function details(item) {
   const exampleBlock=hasExample ? `<h3>${skill?'예시 명령어':'사용 예시'}</h3>${copyBlock(item.example,'example','예시 복사')}` : '';
   showDialog(item.title,`
     <div class="metadata">${badge(item)} ${groups[item.group][0]}${item.provider?' · '+esc(item.provider):''}${starButton(item)}</div>
+    ${installStamp(item)}
     <p>${esc(item.description)}</p>
     ${skill ? exampleBlock+mainBlock : mainBlock+exampleBlock}
     ${item.autoGenerated?'<p class="note">설치된 스킬의 기능 소개를 바탕으로 자동 작성했습니다. 예시의 작업 대상은 필요에 맞게 바꾸세요.</p>':''}
@@ -432,6 +473,9 @@ function guide() {
     <h3>찾고 복사하는 방법</h3>
     <p>⌘ K, Ctrl K 또는 / 키로 검색하세요. 한글 작업명, 명령어, 스킬 이름으로 찾을 수 있습니다. Enter를 누르면 첫 결과의 사용법이 열립니다.</p>
     <p>복사 버튼을 누른 뒤 아래에 맞는 곳에 붙여 넣으세요. 여기서 명령을 직접 실행하지는 않습니다.</p>
+    <h3>최근 설치한 스킬</h3>
+    <p>첫 화면에는 최근 설치한 스킬 4개를 보여 줍니다. ‘전체 보기’를 누르면 모든 스킬을 최신 설치순으로 볼 수 있습니다. NEW는 설치일을 포함해 7일간 표시합니다.</p>
+    <p>‘설치 추정’은 폴더나 연결을 만든 날짜, ‘설치 감지’는 동기화에서 처음 확인한 날짜입니다. 기본 제공 스킬은 설치일 없이 목록 끝에 표시합니다.</p>
     <h3>어디에 입력하나요?</h3>
     <p><b>슬래시 명령어</b>　Codex 대화 입력창에서 /를 입력하고 목록에서 명령어를 선택하세요. 앱과 CLI에서 쓸 수 있는 항목이 다릅니다.</p>
     <p><b>CLI 명령어</b>　프로젝트 폴더에서 터미널을 열고 codex로 시작하는 명령어를 실행하세요. 파일명과 브랜치명은 프로젝트에 맞게 바꾸세요.</p>
@@ -442,7 +486,7 @@ function guide() {
     <p>즐겨찾기와 내 명령어, 복사 기록은 이 브라우저에만 남습니다. 브라우저 데이터를 지우면 사라집니다. 비밀번호나 API 키는 저장하지 마세요.</p>
     <h3>스킬 동기화</h3>
     <p>${inventoryURL
-      ? '연결된 Mac이 2분마다 Codex의 활성 스킬 목록을 확인합니다. 설치 또는 삭제한 스킬의 이름과 대시보드용 설명이 공개 목록에 반영됩니다. Mac이 잠들어 있으면 깨어난 뒤 반영되며, GitHub Pages에 새 목록이 게시되기까지 몇 분 더 걸릴 수 있습니다.'
+      ? '연결된 Mac이 2분마다 Codex의 활성 스킬 목록을 확인합니다. 설치 또는 삭제한 스킬의 이름, 날짜와 대시보드용 설명이 공개 목록에 반영됩니다. Mac이 잠들어 있으면 깨어난 뒤 반영되며, GitHub Pages에 새 목록이 게시되기까지 몇 분 더 걸릴 수 있습니다.'
       : '이 HTML 파일에는 생성 시점의 스킬 목록이 들어 있습니다. 자동 동기화를 사용하려면 GitHub Pages의 대시보드 또는 프로젝트 폴더의 index.html을 여세요.'}</p>
     ${inventoryURL?'<p>이 화면은 열려 있는 동안 1분마다 새 목록을 확인합니다. 메뉴 아래의 스킬 수를 누르면 즉시 확인합니다. 표시된 시간은 목록이 마지막으로 바뀐 시각입니다.</p>':''}
     <h3>수록 범위와 출처</h3>
@@ -604,6 +648,7 @@ document.addEventListener('click', event => {
   if(data.nav) navigate(data.nav);
   if(data.type) {
     selected.type=data.type;
+    if(selected.order==='latest' && data.type!=='skill') selected.order='best';
     resetPage();
     $('#tabs [aria-pressed="true"]').focus({preventScroll:true});
   }
@@ -614,13 +659,16 @@ document.addEventListener('click', event => {
   }
   if(data.order) {
     selected.order=data.order;
+    if(data.order==='latest') selected.type='skill';
     sortMenu(false);
     resetPage();
+    jumpToList();
     $('#sort').focus({preventScroll:true});
   }
   if(data.surface) {
     selected.surface=data.surface;
-    selected.type='all';
+    if(data.surface==='terminal' && selected.order==='latest') selected.order='best';
+    selected.type=selected.order==='latest'?'skill':'all';
     dialog.close();
     resetPage();
   }
@@ -636,6 +684,12 @@ document.addEventListener('click', event => {
     $('#steps [aria-pressed="true"]').focus({preventScroll:true});
   }
   switch(data.action) {
+    case 'all-installs':
+      Object.assign(selected,{type:'skill',order:'latest',page:1});
+      resetPage();
+      window.scrollTo(0,0);
+      $('#tabs [data-type="skill"]').focus({preventScroll:true});
+      break;
     case 'menu': sidebar($('#menu').getAttribute('aria-expanded')!=='true'); break;
     case 'nav-close': sidebar(false); $('#menu').focus(); break;
     case 'theme': toggleTheme(true); break;
@@ -713,6 +767,20 @@ toggleTheme(false);
 sidebar(!mobile.matches);
 redraw();
 showSyncStatus();
+// Refresh the seven-day badge even when no skills change overnight.
+function updateDay() {
+  const current=localDay();
+  if(current===today) return;
+  today=current;
+  renderInstalls();
+  renderResults();
+  if(dialog.open && dialog.dataset.id.startsWith('skill:')) {
+    const item=byId.get(dialog.dataset.id);
+    if(item) details(item);
+  }
+}
+setInterval(updateDay,60000);
+document.addEventListener('visibilitychange',updateDay);
 if(inventoryURL) {
   setInterval(()=>refreshInventory(),60000);
   document.addEventListener('visibilitychange',()=>refreshInventory());
