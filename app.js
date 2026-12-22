@@ -24,7 +24,12 @@ const collections = {
   mine: ['내 명령어', 'folder-closed']
 };
 const types = { all:'전체', slash:'슬래시 명령어', cli:'CLI 명령어', skill:'스킬', custom:'내 명령어' };
-const badges = { slash:['슬래시','slash'], cli:['CLI','terminal'], skill:['스킬','puzzle'], custom:['내 명령어','folder-closed'] };
+const badges = { slash:'슬래시', cli:'CLI', skill:'스킬', custom:'내 명령어' };
+const tones = {
+  all:'blue', favorites:'amber', recent:'ink', mine:'sky', workflow:'blue', code:'indigo',
+  git:'coral', design:'pink', media:'violet', writing:'orange', data:'green', business:'teal', tools:'slate'
+};
+const appIcon = (symbol,tone) => `<span class="app-icon ${tone}" aria-hidden="true">${icon(symbol)}</span>`;
 const surfaces = { both:'Codex 앱 · CLI', app:'Codex 앱', cli:'Codex CLI', terminal:'터미널', custom:'내 명령어' };
 const orders = { best:'추천순', latest:'최신 설치순', frequent:'자주 복사한 순', az:'이름순', title:'한글 제목순' };
 const docs = {
@@ -53,6 +58,26 @@ const recommendations = [
   ['/mcp', 'boxes', 'orange', '연결된 도구 확인하기'],
   ['/model', 'bot', 'blue', '사용할 모델 선택하기']
 ];
+// Reuse a command's symbol wherever it appears. Newly synced skills inherit their category.
+const symbols = new Map([
+  ...recommendations.map(([name,symbol,tone])=>[name,[symbol,tone]]),
+  ['$obs-note',['notebook-pen','violet']], ['$ego-browser',['compass','sky']],
+  ['$sites-remix',['layers','blue']], ['$sites',['panels-top-left','sky']],
+  ['$video-understanding',['circle-play','coral']], ['$page-comments',['messages-square','green']],
+  ['$manage-schedules',['clock-3','ink']], ['$organize-space',['folders','sky']],
+  ['$write-page',['square-pen','orange']], ['$maintain-space',['file-text','teal']],
+  ['/skills',['puzzle','violet']], ['/new',['plus','blue']], ['/resume',['history','ink']],
+  ['/usage',['gauge','green']], ['/permissions',['settings-2','slate']], ['/worktree',['git-branch','coral']]
+]);
+function itemIcon(item) {
+  if(item.type==='custom') return appIcon('folder-closed',tones.mine);
+  const match=symbols.get(item.name) || symbols.get(item.label);
+  if(match) return appIcon(...match);
+  if(item.type==='cli') return appIcon('terminal','ink');
+  if(item.type==='slash') return appIcon('slash','blue');
+  if(item.name.startsWith('$work-pets:')) return appIcon('folder-heart','pink');
+  return appIcon(groups[item.group][1],tones[item.group]);
+}
 const priorities = [
   '/init','/status','/model','/diff','/goal','codex resume --last','$frontend-design','/plan','/review','/compact',
   '$imagegen','/skills','/resume','codex','$isaac-film','$gsd-debug','/mcp','/fork','/usage','/new','/side',
@@ -110,6 +135,9 @@ function localDay() {
   return Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
 }
 let today=localDay();
+let seenInstalls=new Set(read('seenInstalls',[]));
+// Include the installation sequence so a same-day reinstall is new again.
+const installKey=item=>JSON.stringify([item.name,item.installedOn,item.installOrder]);
 function installationDay(item) {
   if(item.type!=='skill' || typeof item.installedOn!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(item.installedOn)) return 0;
   return Date.parse(item.installedOn+'T00:00:00Z') || 0;
@@ -117,9 +145,33 @@ function installationDay(item) {
 function latestFirst(a,b) {
   return installationDay(b)-installationDay(a) || (b.installOrder||0)-(a.installOrder||0);
 }
-function isNew(item) {
+function installedRecently(item) {
   const day=installationDay(item);
   return day && day<=today && today-day<7*86400000;
+}
+function isNew(item) {
+  return installedRecently(item) && !seenInstalls.has(installKey(item));
+}
+function setSeen(keys,checked=true) {
+  if(storageOK) seenInstalls=new Set(read('seenInstalls',[]));
+  for(const key of keys) {
+    if(checked) seenInstalls.add(key);
+    else seenInstalls.delete(key);
+  }
+  const current=defaults.filter(installedRecently).map(installKey);
+  save('seenInstalls',current.filter(key=>seenInstalls.has(key)));
+  renderInstalls();
+  renderResults();
+}
+function markAllSeen() {
+  // This action covers the full NEW list, including other pages and search results.
+  const keys=defaults.filter(isNew).map(installKey);
+  if(!keys.length) return;
+  setSeen(keys);
+  toast(`NEW 스킬 ${keys.length}개를 모두 확인했습니다`,false,()=>{
+    setSeen(keys,false);
+    toast('모두 확인을 취소했습니다');
+  });
 }
 function installStamp(item) {
   if(!installationDay(item)) return '';
@@ -174,7 +226,7 @@ const dialog = $('#dialog');
 const search = $('#search');
 let hits = [];
 let toastTimer;
-function toast(message, error=false) {
+function toast(message, error=false, undo=null) {
   clearTimeout(toastTimer);
   $('#toast').hidden=true;
   for (const element of $$('.toast-copy')) element.remove();
@@ -187,7 +239,14 @@ function toast(message, error=false) {
   const warn = error || !storageOK;
   target.innerHTML = icon(warn ? 'circle-alert' : 'circle-check') + esc(message + (!storageOK ? ' · 이 창에서만 유지됩니다' : ''));
   target.hidden=false;
-  toastTimer = setTimeout(() => { target.hidden=true; },2600);
+  if(undo) {
+    const button=document.createElement('button');
+    button.className='undo';
+    button.textContent='실행 취소';
+    button.addEventListener('click',undo,{once:true});
+    target.append(button);
+  }
+  toastTimer = setTimeout(() => { target.hidden=true; },undo?8000:2600);
 }
 function rank(item, tokens) {
   let score = 0;
@@ -251,7 +310,7 @@ function renderNav() {
   const link = ([key,[text,symbol]]) => {
     const count = key==='favorites' ? [...favorites].filter(id=>byId.has(id)).length : key==='mine' ? personal.length : 0;
     return `<button data-nav="${key}" class="nav-link" ${key===selected.nav?'aria-current="page"':''}>
-      ${icon(symbol)}${text}${count?`<span class="counter">${count}</span>`:''}</button>`;
+      ${appIcon(symbol,tones[key])}${text}${count?`<span class="counter">${count}</span>`:''}</button>`;
   };
   $('#navigation').innerHTML = `<div class="nav-group">${Object.entries(collections).map(link).join('')}</div>
     <div class="nav-group"><h2>카테고리</h2>${Object.entries(groups).map(link).join('')}</div>`;
@@ -284,17 +343,27 @@ function renderInstalls() {
   if(newButton) {
     const count=defaults.filter(isNew).length;
     $('#new-total').textContent=`NEW ${count}개`;
-    newButton.setAttribute('aria-label',`NEW ${count}개 · 최근 7일간 설치한 스킬만 최신순으로 보기`);
+    newButton.setAttribute('aria-label',`NEW ${count}개 · 아직 확인하지 않은 스킬만 최신순으로 보기`);
+    updateReadButton(section.querySelector('.read-all'),count);
   }
   section.hidden=selected.newOnly || !recentInstalls.length || selected.nav!=='all' || !!search.value.trim() ||
     !['all','skill'].includes(selected.type) || selected.surface!=='all' || selected.order!=='best';
-  if(section.hidden) return;
+  if(section.hidden) { $('#install-cards').replaceChildren(); return; }
   $('#install-cards').innerHTML=recentInstalls.map(item=>`
     <article class="install-card clickable" data-id="${esc(item.id)}">
-      ${installStamp(item)}
+      ${itemIcon(item)}${installStamp(item)}
       <div class="install-name">${codeButton(item)}<p>${esc(item.title)}</p></div>
       ${exampleButton(item)}
     </article>`).join('');
+}
+function updateReadButton(button,count) {
+  if(!button) return;
+  button.disabled=!count;
+  const label=`NEW 스킬 ${count}개 모두 확인`;
+  button.title=count ? '검색과 관계없이 '+label : '확인할 NEW 스킬이 없습니다';
+  button.setAttribute('aria-label',label);
+  const caption=button.querySelector('.read-label');
+  if(caption && search.value.trim() && count) caption.textContent=label;
 }
 function renderPicks() {
   $('#featured').hidden = selected.nav!=='all' || !!search.value.trim() || selected.type!=='all' || selected.surface!=='all';
@@ -307,13 +376,12 @@ function renderPicks() {
   $('#picks').innerHTML=picks.slice(selected.slide*size,(selected.slide+1)*size).map(([name,symbol,tone,description])=>{
     const item=defaults.find(d=>d.name===name);
     return `<article class="pick clickable" data-id="${esc(item.id)}">
-      <div class="card-top"><span class="tile ${tone}">${icon(symbol)}</span>${starButton(item)}${copyButton(item)}</div>
+      <div class="card-top"><span class="tile app-icon ${tone}">${icon(symbol)}</span>${starButton(item)}${copyButton(item)}</div>
       ${codeButton(item)}<p>${description}</p></article>`;
   }).join('');
 }
 function badge(item) {
-  const [label,symbol]=badges[item.type];
-  return `<span class="badge ${item.type}">${icon(symbol)}${label}</span>`;
+  return `<span class="badge ${item.type}">${itemIcon(item)}${badges[item.type]}</span>`;
 }
 function resultHTML(item) {
   const sub = [item.provider || (item.type==='skill' && duplicateLabels.has(item.label) ? '로컬 스킬' : ''),
@@ -331,10 +399,11 @@ function resultHTML(item) {
 }
 function emptyHTML(filtered) {
   if(selected.newOnly) {
-    const query=!!search.value.trim();
+    const query=!!search.value.trim() && defaults.some(isNew);
+    const done=defaults.some(installedRecently);
     return `<div class="empty">${icon(query?'search-x':'clock-3')}
-      <h3>${query?'NEW 스킬에 검색 결과가 없습니다':'최근 7일간 설치한 스킬이 없습니다'}</h3>
-      <p>${query?'검색어를 바꾸거나 NEW 필터를 해제해 보세요.':'스킬을 새로 설치하면 동기화 후 이곳에 표시됩니다.'}</p>
+      <h3>${query?'NEW 스킬에 검색 결과가 없습니다':done?'NEW 스킬을 모두 확인했습니다':'최근 7일간 설치한 스킬이 없습니다'}</h3>
+      <p>${query?'검색어를 바꾸거나 NEW 필터를 해제해 보세요.':done?'확인한 스킬은 전체 스킬 목록에서 다시 볼 수 있습니다.':'스킬을 새로 설치하면 동기화 후 이곳에 표시됩니다.'}</p>
       <button class="btn" data-action="${query?'clear':'all-installs'}">${query?'검색어 지우기':'모든 스킬 보기'}</button></div>`;
   }
   const states = {
@@ -365,9 +434,11 @@ function renderResults() {
   $$('[data-view]').forEach(el => el.setAttribute('aria-pressed',el.dataset.view===selected.view));
   $('#filter').classList.toggle('active',selected.surface!=='all');
   $('#active-filters').innerHTML= selected.newOnly ?
-    `<button class="chip" id="clear-new" data-action="all-installs" aria-label="NEW · 최근 7일 필터 해제" title="NEW 필터 해제">NEW · 최근 7일 ${icon('x')}</button>` :
+    `<button class="chip" id="clear-new" data-action="all-installs" aria-label="NEW · 미확인 필터 해제" title="NEW 필터 해제">NEW · 미확인 ${icon('x')}</button>
+     <button class="read-all" data-action="read-all">${icon('check-check')}<span class="read-label">모두 확인</span></button>` :
     selected.surface==='all' ? '' :
     `<button class="chip" data-action="unfilter" title="환경 필터 해제">${surfaces[selected.surface]}${icon('x')}</button>`;
+  if(selected.newOnly) updateReadButton($('#active-filters .read-all'),defaults.filter(isNew).length);
   $('#announcement').textContent=`${selected.newOnly?'NEW 스킬':types[selected.type]} ${hits.length}개`;
   const pages=Math.ceil(hits.length/perPage);
   selected.page=Math.max(1,Math.min(pages,selected.page));
@@ -460,6 +531,20 @@ function showDialog(title,body,footer='',id='') {
 function copyBlock(value, action, label) {
   return `<div class="copy-block"><code>${esc(value)}</code><button class="icon-btn copy" data-action="${action}" title="${label}" aria-label="${label}">${icon('copy')}</button></div>`;
 }
+// Only an intentional open counts. A refresh of an existing dialog does not.
+function openDetails(item) {
+  if(isNew(item)) {
+    const source=document.activeElement.closest('#install-cards,#results');
+    const index=source ? [...source.querySelectorAll('.command')].indexOf(document.activeElement) : -1;
+    setSeen([installKey(item)]);
+    if(index>=0) dialog.addEventListener('close',()=>{
+      const commands=source.querySelectorAll('.command');
+      const next=commands[Math.min(index,commands.length-1)] || $('#clear-new') || search;
+      next.focus({preventScroll:true});
+    },{once:true});
+  }
+  details(item);
+}
 function details(item) {
   const custom=item.type==='custom';
   const skill=item.type==='skill';
@@ -491,7 +576,9 @@ function guide() {
     <p>⌘ K, Ctrl K 또는 / 키로 검색하세요. 한글 작업명, 명령어, 스킬 이름으로 찾을 수 있습니다. Enter를 누르면 첫 결과의 사용법이 열립니다.</p>
     <p>복사 버튼을 누른 뒤 아래에 맞는 곳에 붙여 넣으세요. 여기서 명령을 직접 실행하지는 않습니다.</p>
     <h3>최근 설치한 스킬</h3>
-    <p>첫 화면에는 최근 설치한 스킬 4개를 보여 줍니다. 제목 옆 NEW 개수를 누르면 설치일을 포함해 최근 7일 동안 추가한 스킬만 최신순으로 모아 봅니다. ‘전체 보기’를 누르면 모든 스킬이 설치순으로 열립니다.</p>
+    <p>첫 화면에는 최근 설치한 스킬 4개를 보여 줍니다. NEW 개수를 누르면 최근 7일간 설치한 스킬 중 아직 확인하지 않은 스킬만 최신순으로 볼 수 있습니다.</p>
+    <p>상세 내용을 열면 해당 스킬의 NEW 표시가 사라집니다. 복사나 즐겨찾기만 하면 NEW로 남습니다. 확인 기록은 이 브라우저에 저장됩니다.</p>
+    <p>‘모두 확인’은 검색 결과와 관계없이 모든 NEW 스킬에 적용됩니다. 화면 아래에서 8초 안에 ‘실행 취소’를 누르면 방금 확인한 항목만 다시 NEW로 표시됩니다.</p>
     <p>‘설치 추정’은 폴더나 연결을 만든 날짜, ‘설치 감지’는 동기화에서 처음 확인한 날짜입니다. 기본 제공 스킬은 설치일 없이 목록 끝에 표시합니다.</p>
     <h3>어디에 입력하나요?</h3>
     <p><b>슬래시 명령어</b>　Codex 대화 입력창에서 /를 입력하고 목록에서 명령어를 선택하세요. 앱과 CLI에서 쓸 수 있는 항목이 다릅니다.</p>
@@ -674,7 +761,7 @@ document.addEventListener('click', event => {
       if(event.clientX<box.left || event.clientX>box.right || event.clientY<box.top || event.clientY>box.bottom) dialog.close();
     } else if(item && parent.classList.contains('clickable') && !window.getSelection().toString()) {
       parent.querySelector('.command').focus({preventScroll:true});
-      details(item);
+      openDetails(item);
     }
     return;
   }
@@ -723,7 +810,11 @@ document.addEventListener('click', event => {
   }
   switch(data.action) {
     case 'new-installs': showInstalls(true); break;
-    case 'all-installs': showInstalls(false); break;
+    case 'all-installs':
+      if(selected.newOnly && !defaults.some(isNew)) search.value='';
+      showInstalls(false);
+      break;
+    case 'read-all': markAllSeen(); break;
     case 'menu': sidebar($('#menu').getAttribute('aria-expanded')!=='true'); break;
     case 'nav-close': sidebar(false); $('#menu').focus(); break;
     case 'theme': toggleTheme(true); break;
@@ -736,7 +827,7 @@ document.addEventListener('click', event => {
     case 'edit': editItem(item); break;
     case 'remove': askRemove(item); break;
     case 'confirm-remove': removeItem(item); break;
-    case 'detail': details(item); break;
+    case 'detail': openDetails(item); break;
     case 'close': dialog.close(); break;
     case 'clear': search.value=''; resetPage(); search.focus(); break;
     case 'reset': navigate(selected.nav); break;
@@ -769,7 +860,7 @@ document.addEventListener('keydown', event => {
   }
   if(event.target===search && event.key==='Enter' && hits.length) {
     event.preventDefault();
-    details(hits[(selected.page-1)*perPage]);
+    openDetails(hits[(selected.page-1)*perPage]);
   }
 });
 search.addEventListener('input',resetPage);
@@ -781,6 +872,11 @@ window.addEventListener('storage',event=>{
       dialog.close();
       toast('다른 창에서 이 명령어를 삭제했습니다');
     }
+  } else if(event.key===kitKey+'seenInstalls' || event.key===null) {
+    seenInstalls=new Set(read('seenInstalls',[]));
+    renderInstalls();
+    renderResults();
+    return;
   } else if(event.key===kitKey+'favorites') {
     favorites.clear();
     for (const id of read('favorites',[])) favorites.add(id);

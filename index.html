@@ -6,34 +6,35 @@
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="한글로 검색하고 바로 복사하는 나만의 Codex 명령어와 스킬 라이브러리">
   <title>Codex Kit · 명령어 라이브러리</title>
-  <link rel="icon" href="assets/kit.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=new-1">
+  <link rel="icon" href="assets/kit.svg?v=ios-1" type="image/svg+xml">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/touch-icon.png">
+  <link rel="stylesheet" href="style.css?v=ios-1">
   <script>const kitKey = location.protocol === 'file:' ? 'ck.' : 'codex-in.ck.'; try { if(localStorage.getItem(kitKey+'theme') === 'dark') document.documentElement.dataset.theme='dark' } catch {}</script>
-  <script defer src="assets/icons.js"></script>
+  <script defer src="assets/icons.js?v=ios-1"></script>
   <script defer src="data/slash.js"></script>
   <script defer src="data/cli.js"></script>
   <script defer src="data/skills.js?v=installs-1"></script>
-  <script defer src="app.js?v=new-1"></script>
+  <script defer src="app.js?v=ios-1"></script>
 </head>
 <body>
   <a class="skip" href="#search">검색으로 이동</a>
   <button id="scrim" class="scrim" data-action="nav-close" aria-label="메뉴 닫기" tabindex="-1"></button>
   <aside id="sidebar" aria-label="라이브러리 메뉴">
     <div class="sidebar-top">
-      <button class="brand" data-nav="all" aria-label="Codex Kit 홈"><img src="assets/kit.svg" width="35" height="35" alt="">Codex Kit</button>
+      <button class="brand" data-nav="all" aria-label="Codex Kit 홈"><img src="assets/kit.svg?v=ios-1" width="35" height="35" alt="">Codex Kit</button>
       <button class="icon-btn mobile-close" data-action="nav-close" data-icon="x" aria-label="메뉴 닫기"></button>
     </div>
     <nav id="navigation" aria-label="목록 및 카테고리"></nav>
     <div class="sidebar-bottom">
       <button class="nav-link" id="skill-status" data-action="sync">
-        <span data-icon="puzzle"></span>
+        <span class="app-icon violet" data-icon="puzzle"></span>
         <span><span id="skill-count"></span><small id="skill-updated"></small></span>
         <span class="nav-end" id="skill-refresh"></span>
         <span class="sr" id="skill-action"></span>
       </button>
-      <button class="nav-link" data-action="guide"><span data-icon="book-open"></span>사용 가이드</button>
+      <button class="nav-link" data-action="guide"><span class="app-icon tangerine" data-icon="book-open"></span>사용 가이드</button>
       <a class="nav-link" href="https://learn.chatgpt.com/docs/developer-commands?surface=cli" target="_blank" rel="noopener noreferrer">
-        <span data-icon="external-link"></span>Codex 공식 문서<span class="nav-end" data-icon="arrow-up-right"></span>
+        <span class="app-icon sky" data-icon="external-link"></span>Codex 공식 문서<span class="nav-end" data-icon="arrow-up-right"></span>
       </a>
     </div>
   </aside>
@@ -44,7 +45,7 @@
         <span class="divider"></span>
         <button class="root-link" data-nav="all">라이브러리</button><span class="crumb-next" data-icon="chevron-right"></span>
         <strong id="where">전체 보기</strong>
-        <button class="compact-brand" data-nav="all">Codex Kit</button>
+        <button class="compact-brand" data-nav="all"><img src="assets/kit.svg?v=ios-1" width="26" height="26" alt="">Codex Kit</button>
       </div>
       <div class="actions">
         <button class="icon-btn" id="theme" data-action="theme" aria-label="다크 모드"></button>
@@ -75,18 +76,21 @@
       <section id="recent-installs" aria-labelledby="installs-title" hidden>
         <div class="section-line">
           <div class="install-heading">
-            <h2 id="installs-title"><span data-icon="clock-3"></span>최근 설치한 스킬</h2>
-            <button id="new-installs" data-action="new-installs" aria-controls="results" title="최근 7일간 설치한 스킬만 최신순으로 보기">
+            <h2 id="installs-title"><span class="app-icon ink" data-icon="clock-3"></span>최근 설치한 스킬</h2>
+            <button id="new-installs" data-action="new-installs" aria-controls="results" title="최근 7일간 설치한 스킬 중 아직 확인하지 않은 스킬 보기">
               <span id="new-total"></span><span data-icon="chevron-right"></span>
             </button>
           </div>
-          <button id="all-installs" data-action="all-installs" aria-label="최신 설치순으로 스킬 전체 보기">전체 보기<span data-icon="arrow-right"></span></button>
+          <div class="install-actions">
+            <button class="read-all" data-action="read-all"><span data-icon="check-check"></span>모두 확인</button>
+            <button id="all-installs" data-action="all-installs" aria-label="최신 설치순으로 스킬 전체 보기">전체 보기<span data-icon="chevron-right"></span></button>
+          </div>
         </div>
         <div id="install-cards"></div>
       </section>
       <section id="featured" aria-labelledby="featured-title">
         <div class="section-line">
-          <h2 id="featured-title"><span data-icon="sparkles"></span>추천 명령어</h2>
+          <h2 id="featured-title"><span class="app-icon violet" data-icon="sparkles"></span>추천 명령어</h2>
           <div class="carousel-buttons">
             <div class="steps" id="steps"></div>
             <button class="icon-btn bordered" data-action="previous" data-icon="chevron-left" aria-label="이전 추천"></button>

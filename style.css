@@ -9,8 +9,7 @@
   --mono:"JetBrains Mono",Pretendard,monospace;
   --rail:230px; --bar:72px; --space:clamp(28px,3.3vw,60px);
   --col:52px minmax(175px,1.22fr) minmax(260px,2.4fr) minmax(94px,.66fr) minmax(118px,.8fr) 62px;
-  --blue:#3865f6; --blue-tint:#eaf1ff; --teal:#009d81; --teal-tint:#e2f8f3;
-  --purple:#8552e8; --purple-tint:#f1ebff; --orange:#f17c29; --orange-tint:#fff0e3;
+  --teal:#009d81; --teal-tint:#e2f8f3;
   font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   font-synthesis:none; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
 }
@@ -19,9 +18,7 @@
   --bg:#151822; --side:#10131c; --panel:#1c202e; --soft:#202634;
   --ink:#f1f4ff; --body:#c5cee0; --muted:#a3aec6; --icon:#a4b0c9;
   --line:#32394d; --thin:#2b3243; --accent:#94acff; --selected:#263557;
-  --hover:#20273a; --hover-icon:#303b55; --blue:#8eb1ff; --blue-tint:#24375e;
-  --teal:#62dbc5; --teal-tint:#153e3c; --purple:#c4a5ff; --purple-tint:#362a56;
-  --orange:#ffaf73; --orange-tint:#493022;
+  --hover:#20273a; --hover-icon:#303b55; --teal:#62dbc5; --teal-tint:#153e3c;
 }
 * { box-sizing:border-box }
 body,h1,h2,h3,p { margin:0 }
@@ -70,10 +67,9 @@ h2 { font-size:21px }
   display:flex; align-items:center; gap:12px; font-size:15px; line-height:1.2; font-weight:510;
   height:43px; padding:0 13px; border-radius:9px; color:var(--body); text-align:left;
 }
-.nav-link>.icon,.nav-link .icon { color:var(--body); width:19px; height:19px; stroke-width:1.8 }
 .nav-link:hover { background:var(--hover-icon); color:var(--ink) }
 .nav-link[aria-current] { color:var(--accent); background:var(--selected); font-weight:675 }
-.nav-link[aria-current] .icon { color:inherit; stroke-width:2 }
+.nav-link[data-nav="favorites"] .app-icon .icon { fill:currentColor }
 .counter,.nav-end { margin-left:auto }
 .counter { color:var(--muted); font-size:13px; font-weight:550 }
 .sidebar-bottom { border-top:1px solid var(--line); margin:0 16px; padding:15px 0 19px }
@@ -136,7 +132,6 @@ kbd .icon { width:13px!important; height:13px!important }
 .section-line,.list-controls { justify-content:space-between }
 .section-line { margin-bottom:15px }
 .section-line h2 { display:flex; align-items:center; gap:8px }
-.section-line h2 .icon { color:var(--accent); width:23px; height:23px; stroke-width:2; fill:var(--accent); fill-opacity:.12 }
 .carousel-buttons { gap:7px }
 .bordered { width:30px; height:30px; border:1px solid var(--line); border-radius:8px; background:var(--panel) }
 .bordered .icon { width:16px; height:16px; stroke-width:2.1 }
@@ -150,12 +145,27 @@ kbd .icon { width:13px!important; height:13px!important }
 .pick:hover,.result-card:hover { border-color:#9daffc; box-shadow:0 4px 13px #1d379310 }
 .card-top { width:calc(100% + 6px); margin:0 -6px 12px 0; gap:2px }
 .card-top>:first-child { margin-right:auto }
-.tile { display:grid; place-items:center; width:37px; height:37px; border-radius:11px }
-.tile .icon { width:21px; height:21px; stroke-width:2 }
-.blue,.badge.slash { color:var(--blue); background:var(--blue-tint) }
-.teal,.badge.cli { color:var(--teal); background:var(--teal-tint) }
-.purple,.badge.skill { color:var(--purple); background:var(--purple-tint) }
-.orange,.badge.custom { color:var(--orange); background:var(--orange-tint) }
+/* Color identifies a destination. Action icons stay monochrome. */
+.app-icon {
+  display:inline-grid; place-items:center; flex:none; width:var(--size,26px); height:var(--size,26px);
+  color:#fff; border-radius:24%; background:linear-gradient(165deg,var(--top),var(--bottom));
+  box-shadow:inset 0 1px 1px #ffffff4a,inset 0 0 0 1px #1129540a,0 1px 2px #10265212;
+}
+.app-icon .icon { width:69%; height:69%; stroke-width:2; fill-opacity:1 }
+.app-icon.blue { --top:#47afff; --bottom:#1762f0 }
+.app-icon.sky { --top:#49cdff; --bottom:#0086e6 }
+.app-icon.indigo { --top:#828bff; --bottom:#4146dc }
+.app-icon.purple { --top:#b181ff; --bottom:#7642ee }
+.app-icon.violet { --top:#d68cff; --bottom:#9042df }
+.app-icon.ink { --top:#4b566b; --bottom:#171b29 }
+.app-icon.slate { --top:#abb6c9; --bottom:#65738c }
+.app-icon.amber { --top:#ffce3b; --bottom:#ff9300 }
+.app-icon.tangerine,.app-icon.orange { --top:#ffb749; --bottom:#ff6a0a }
+.app-icon.coral { --top:#ff796b; --bottom:#f0303e }
+.app-icon.pink { --top:#ff79ac; --bottom:#f32c69 }
+.app-icon.teal { --top:#20cfbc; --bottom:#009993 }
+.app-icon.green { --top:#55da80; --bottom:#12ad5b }
+.tile { --size:37px }
 .star,.copy { width:31px; height:31px; color:var(--icon) }
 .star .icon,.copy .icon { width:17px; height:17px }
 .star .icon { width:18px; height:18px }
@@ -210,13 +220,8 @@ kbd .icon { width:13px!important; height:13px!important }
 .result-row .command { font-size:15px }
 .description { font-size:14px; display:block; line-height:1.55; color:var(--body); font-weight:440; overflow-wrap:anywhere; letter-spacing:-.014em }
 .times { display:block; color:var(--muted); font-size:12px }
-.badge { width:max-content; display:inline-flex; align-items:center; justify-content:center; gap:4px; font-size:12px; font-weight:610; border-radius:6px; height:24px; padding:0 9px; line-height:1 }
-.badge .icon { width:13px; height:13px; stroke-width:2.2 }
-.badge.slash .icon { width:11px; height:11px; stroke-width:2.9 }
-:root:not([data-theme=dark]) .badge.slash { color:#2853d4 }
-:root:not([data-theme=dark]) .badge.skill { color:#733bc6 }
-:root:not([data-theme=dark]) .badge.cli { color:#097460 }
-:root:not([data-theme=dark]) .badge.custom { color:#a4490a }
+.badge { --size:23px; width:max-content; display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:610; line-height:1; color:var(--body) }
+.metadata .badge,.result-card .badge { --size:28px; font-size:13px }
 .group { color:var(--body); font-size:13px; font-weight:460 }
 .card-grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
 .result-card .name-cell { padding:0; width:100% }
@@ -282,6 +287,9 @@ textarea { resize:vertical }
   color:white; background:#222938; box-shadow:0 6px 26px #0b173c26; font-size:14px; font-weight:535;
 }
 #toast .icon,.toast-copy .icon { color:#a1eccd; width:18px; height:18px }
+#toast:has(.undo) { padding:7px 16px; min-height:50px }
+.undo { flex:none; color:#a6ceff; font-weight:680; padding:9px 2px }
+.undo:hover { text-decoration:underline; text-underline-offset:3px }
 dialog[open]:has(.toast-copy) { animation:none }
 @media(min-width:1121px) {
   .description { font-size:15px }
@@ -372,7 +380,7 @@ dialog[open]:has(.toast-copy) { animation:none }
 @media(max-width:680px) {
   :root { --space:18px; --bar:60px; --rail:min(280px,84vw) }
   .crumbs .root-link,.crumb-next,.crumbs strong,.crumbs .divider { display:none }
-  .compact-brand { display:inline-flex; color:var(--ink); font-size:20px }
+  .compact-brand { display:inline-flex; align-items:center; gap:7px; white-space:nowrap; color:var(--ink); font-size:20px }
   .actions { gap:7px }
   .topbar .btn { min-height:34px; padding:0 12px; gap:4px; font-size:13px }
   #theme .icon { width:18px; height:18px }
@@ -391,14 +399,13 @@ dialog[open]:has(.toast-copy) { animation:none }
   #featured { margin-top:23px }
   .section-line { margin-bottom:11px }
   .section-line h2 { font-size:18px; gap:6px }
-  .section-line h2 .icon { width:20px; height:20px }
+  .section-line h2 .app-icon { --size:23px }
   .steps { display:none }
   .featured-items { gap:10px }
   .pick { display:flex; align-items:flex-start; gap:0; padding:14px; border-radius:13px }
   .pick .card-top { display:flex; margin:0 -6px 10px 0; gap:0 }
   .pick .star,.pick .copy { margin:0 }
   .pick .tile { width:32px; height:32px; border-radius:9px }
-  .tile .icon { width:18px; height:18px }
   .pick .command { font-size:17px; align-self:start; margin-bottom:4px }
   .pick[data-id="skill:$frontend-design"] .command { font-size:clamp(13px,3.6vw,17px) }
   .pick p { font-size:13px }
@@ -427,8 +434,7 @@ dialog[open]:has(.toast-copy) { animation:none }
   .result-row .command { font-size:15px }
   .result-row .summary { grid-row:2; grid-column:2/5; padding-right:8px }
   .description { font-size:14px }
-  .result-row .badge { grid-column:3; grid-row:1; font-size:11px; height:22px; padding:0 6px }
-  .result-row .badge .icon { width:11px; height:11px }
+  .result-row .badge { --size:19px; grid-column:3; grid-row:1; font-size:11px; gap:4px }
   .card-grid { grid-template-columns:minmax(0,1fr); gap:10px }
   .result-card .card-top { margin-bottom:7px }
   .result-card .description { margin-bottom:12px }
@@ -485,9 +491,15 @@ dialog[open]:has(.toast-copy) { animation:none }
 
 /* Newly installed skills. Dates and badges also stay with the full catalog. */
 #recent-installs { margin-top:26px }
-#recent-installs .section-line { margin-bottom:12px }
-#recent-installs h2 .icon { fill:none }
+#recent-installs .section-line { margin-bottom:12px; flex-wrap:wrap; gap:4px 12px }
 .install-heading { display:flex; align-items:center; gap:10px }
+.install-actions,#active-filters:not(:empty) { display:flex; align-items:center; gap:18px; margin-left:auto }
+#active-filters:not(:empty) { flex-wrap:wrap; justify-content:space-between; gap:6px 12px; margin-bottom:12px }
+#active-filters .chip { margin-bottom:0 }
+.read-all { display:inline-flex; align-items:center; gap:5px; min-height:36px; border-radius:8px; color:var(--accent); font-size:14px; font-weight:600; white-space:nowrap }
+.read-all .icon { width:18px; height:18px; stroke-width:2.3 }
+.read-all:hover { text-decoration:underline; text-underline-offset:3px }
+.read-all:disabled { color:var(--muted); opacity:.64 }
 #new-installs,#clear-new { background:#dcf5ea; color:#087557; border:1px solid #bcebd8 }
 [data-theme="dark"] :is(#new-installs,#clear-new) { background:#154139; color:#6be6bd; border-color:#226454 }
 #new-installs { display:inline-flex; align-items:center; gap:3px; border-radius:20px; padding:0 7px 0 11px; min-height:28px; font-size:13px; font-weight:710; letter-spacing:0; white-space:nowrap; font-variant-numeric:tabular-nums }
@@ -507,13 +519,13 @@ dialog[open]:has(.toast-copy) { animation:none }
 #all-installs:hover { text-decoration:underline; text-underline-offset:3px }
 #all-installs .icon { width:16px; height:16px }
 #install-cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border:1px solid var(--line); border-radius:15px; background:var(--soft) }
-.install-card { min-width:0; position:relative; cursor:pointer; display:flex; flex-direction:column; align-items:start; gap:9px; padding:17px 19px; border-radius:14px }
+.install-card { --size:36px; min-width:0; position:relative; cursor:pointer; display:grid; grid-template-columns:var(--size) minmax(0,1fr); grid-template-rows:auto 1fr auto; align-items:center; gap:10px; padding:17px 19px; border-radius:14px }
 .install-card:hover { background:var(--hover-icon) }
 .install-card:not(:first-child)::before { content:""; position:absolute; left:0; top:17px; bottom:17px; width:1px; background:var(--line) }
-.install-name { width:100%; overflow-wrap:anywhere }
+.install-name { grid-column:1/-1; align-self:start; width:100%; overflow-wrap:anywhere }
 .install-name p { font-size:14px; margin-top:3px; line-height:1.45; color:var(--body) }
 .install-name .command { font-size:16px; font-weight:720 }
-.install-card .example-btn { margin-top:auto }
+.install-card .example-btn { grid-column:1/-1; justify-self:start }
 .install-stamp { display:flex; flex-wrap:wrap; gap:4px 7px; align-items:center; font-size:12px; font-weight:480; color:var(--muted); line-height:1.5; letter-spacing:-.01em; font-variant-numeric:tabular-nums }
 .install-stamp time { white-space:nowrap }
 .new-badge { display:inline-flex; align-items:center; font:780 10.5px/18px Pretendard,sans-serif; letter-spacing:.025em; border-radius:5px; padding-inline:6px; background:#dcf5ea; color:#087557 }
@@ -522,13 +534,15 @@ dialog[open]:has(.toast-copy) { animation:none }
 .name-cell .install-stamp { margin-top:5px }
 .dialog-body .install-stamp { margin-bottom:10px; font-size:13px }
 @media(max-width:1240px) {
-  .install-card { padding:15px 14px }
+  .install-card { --size:32px; padding:15px 14px; column-gap:8px }
   .install-name .command { font-size:15px }
 }
 @media(max-width:1120px) {
   #install-cards { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  .install-card { display:grid; grid-template-columns:minmax(0,1fr) max-content; align-items:center; gap:5px 8px; padding:14px 17px }
-  .install-card .example-btn { grid-column:2; grid-row:1/3; margin:0 }
+  .install-card { --size:36px; grid-template-columns:var(--size) minmax(0,1fr) max-content; grid-template-rows:auto 1fr; gap:5px 11px; padding:14px 17px }
+  .install-card>.app-icon { grid-row:1/3; grid-column:1 }
+  .install-name { grid-column:2 }
+  .install-card .example-btn { grid-column:3; grid-row:1/3; margin:0 }
   .install-card:nth-child(odd)::before { content:none }
   .install-card:nth-child(n+3)::after { content:""; position:absolute; left:16px; right:16px; top:0; height:1px; background:var(--line) }
 }
@@ -536,10 +550,23 @@ dialog[open]:has(.toast-copy) { animation:none }
   #recent-installs { margin-top:18px }
   #recent-installs .section-line { margin-bottom:8px }
   #install-cards { grid-template-columns:minmax(0,1fr) }
-  #all-installs { font-size:13px; gap:4px }
+  #all-installs,.read-all { font-size:13px; gap:4px }
+  .install-actions { gap:12px }
   .install-card { padding:12px 14px; gap:4px 9px }
   .install-card:not(:first-child)::before { display:none }
   .install-card:not(:first-child)::after { content:""; position:absolute; left:14px; right:14px; top:0; height:1px; background:var(--line) }
   .install-name p { font-size:13px; margin:1px 0 0 }
   .install-card .example-btn { height:34px }
+}
+@media(max-width:435px) {
+  #recent-installs .section-line { gap:1px 10px }
+  .install-heading { width:100%; justify-content:space-between }
+  .install-actions { width:100%; justify-content:space-between }
+  #all-installs,.read-all { min-height:36px }
+}
+@media(max-width:379px) {
+  .install-card { --size:30px; padding:12px 10px; column-gap:7px }
+  .install-card .install-stamp { font-size:11px; column-gap:5px }
+  .install-card .command { font-size:13.5px }
+  .compact-brand { font-size:18px }
 }

@@ -1,5 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
-  <defs><linearGradient id="ink" x1="0" y1="0" x2="0.72" y2="1"><stop stop-color="#6885ff"/><stop offset="1" stop-color="#3152ee"/></linearGradient></defs>
-  <rect width="36" height="36" rx="10" fill="url(#ink)"/>
-  <path d="m9 11 7 7-7 7m10-1h8" fill="none" stroke="white" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+  <defs>
+    <linearGradient id="blue" x1="0.24" y1="0" x2="0.7" y2="1">
+      <stop stop-color="#57baff"/><stop offset=".5" stop-color="#137cff"/><stop offset="1" stop-color="#4149e6"/>
+    </linearGradient>
+    <linearGradient id="glint" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".44"/><stop offset=".53" stop-color="#fff" stop-opacity=".04"/>
+    </linearGradient>
+    <path id="shape" d="M90 0C130 0 150 0 165 15S180 50 180 90 180 150 165 165 130 180 90 180 30 180 15 165 0 130 0 90 0 30 15 15 50 0 90 0Z"/>
+  </defs>
+  <use href="#shape" fill="url(#blue)"/>
+  <use href="#shape" fill="none" stroke="url(#glint)" stroke-width="4" transform="translate(2 2) scale(.9778)"/>
+  <g fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M48 56 85 90 48 124M98 122H135"/>
+  </g>
+  <path fill="#fff" d="M122 36c3 17 5 19 21 22-16 3-18 5-21 22-3-17-5-19-21-22 16-3 18-5 21-22Z"/>
 </svg>
